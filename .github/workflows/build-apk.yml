@@ -16,20 +16,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-version: '16.0'
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+      - name: Install Android SDK packages
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "sdk.dir=$SDK_ROOT" > local.properties
 
-      - name: Ensure local.properties points to SDK
-        run: echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "build-tools;35.0.0"
 
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
+
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
